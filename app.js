@@ -4,7 +4,6 @@ const $ = selector => document.querySelector(selector);
 const driversElement = $("#drivers");
 const destinationsElement = $("#destinations");
 const statusElement = $("#status");
-const storageKey = "route-together-plan-v1";
 let libraries;
 let map;
 let bounds;
@@ -14,6 +13,7 @@ let activeDestination = 0;
 let results = new Map();
 let busy = false;
 let googleFailed = false;
+let savedPlaces; // stays undefined on static hosting, where there is no local server
 
 function setStatus(message, kind = "info") {
   statusElement.textContent = message;
@@ -62,11 +62,31 @@ function addDriver(driver = { name: "", origin: "", pickups: [] }) {
   return card;
 }
 
+async function fetchLocal(path, options) {
+  const response = await fetch(path, options);
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(body.error ?? `Request failed (${response.status}).`), { status: response.status });
+  return body;
+}
+
+function populatePlaces(card) {
+  const select = card.querySelector(".saved-place");
+  select.replaceChildren(new Option("Choose a saved place...", ""));
+  (savedPlaces ?? []).forEach((place, index) => {
+    const option = new Option(place.name, String(index));
+    option.title = place.address;
+    select.append(option);
+  });
+  select.closest("label").hidden = !savedPlaces?.length;
+  card.querySelector(".save-place").hidden = savedPlaces === undefined;
+}
+
 function addDestination(destination = { name: "", address: "" }) {
   const card = cloneTemplate("#destination-template");
   card.querySelector(".destination-name").value = destination.name;
   card.querySelector(".destination-address").value = destination.address;
   destinationsElement.append(card);
+  populatePlaces(card);
   renumber();
   return card;
 }
@@ -366,11 +386,53 @@ driversElement.addEventListener("click", event => {
   invalidate();
 });
 destinationsElement.addEventListener("click", event => {
+  if (event.target.closest(".save-place")) {
+    void savePlace(event.target.closest(".destination-card"));
+    return;
+  }
   if (!event.target.closest(".remove-destination")) return;
   event.target.closest(".destination-card").remove();
   renumber();
   invalidate();
 });
+destinationsElement.addEventListener("change", event => {
+  if (!event.target.matches(".saved-place") || !event.target.value) return;
+  const place = savedPlaces[Number(event.target.value)];
+  const card = event.target.closest(".destination-card");
+  event.target.value = "";
+  card.querySelector(".destination-name").value = place.name;
+  card.querySelector(".destination-address").value = place.address;
+  invalidate();
+});
+
+async function savePlace(card) {
+  const place = {
+    name: card.querySelector(".destination-name").value,
+    address: card.querySelector(".destination-address").value,
+  };
+  try {
+    ({ places: savedPlaces } = await fetchLocal("/api/places", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(place),
+    }));
+    [...destinationsElement.children].forEach(populatePlaces);
+    setStatus(`Saved "${place.name.trim()}" to saved-places.json. It now appears in the saved places dropdown.`);
+  } catch (error) {
+    setStatus(reportError(error, "Could not save place"), "error");
+  }
+}
+
+async function loadLocalSettings() {
+  const [config, places] = await Promise.allSettled([fetchLocal("/api/config"), fetchLocal("/api/places")]);
+  if (config.status === "fulfilled" && config.value.apiKey) $("#api-key").value = config.value.apiKey;
+  if (places.status === "fulfilled") {
+    savedPlaces = places.value.places;
+    [...destinationsElement.children].forEach(populatePlaces);
+  } else if (places.reason.status && places.reason.status !== 404) {
+    setStatus(reportError(places.reason, "Could not load saved places"), "error");
+  }
+}
 $("#fit-routes").addEventListener("click", () => { if (bounds) map.fitBounds(bounds, 48); });
 
 $("#sample").addEventListener("click", () => {
@@ -393,30 +455,30 @@ $("#sample").addEventListener("click", () => {
 
 $("#save-plan").addEventListener("click", () => {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(readPlan()));
-    setStatus("Trip saved in this browser. API key and route results were not saved.");
+    const blob = new Blob([JSON.stringify(readPlan(), null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "route-together-trip.json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+    setStatus("Trip file downloaded. API key and route results were not saved.");
   } catch (error) {
     setStatus(reportError(error, "Could not save trip"), "error");
   }
 });
-$("#load-plan").addEventListener("click", () => {
+$("#load-plan").addEventListener("click", () => $("#load-file").click());
+$("#load-file").addEventListener("change", async event => {
+  const [file] = event.target.files;
+  event.target.value = "";
+  if (!file) return;
   try {
-    const saved = localStorage.getItem(storageKey);
-    if (!saved) throw new Error("No saved trip exists in this browser.");
-    fillPlan(validatePlan(JSON.parse(saved)));
-    setStatus("Saved trip loaded. Select Show routes when ready.");
+    fillPlan(validatePlan(JSON.parse(await file.text())));
+    setStatus("Trip loaded from file. Select Show routes when ready.");
   } catch (error) {
-    setStatus(reportError(error, "Could not load saved trip"), "error");
-  }
-});
-$("#clear-plan").addEventListener("click", () => {
-  try {
-    localStorage.removeItem(storageKey);
-    setStatus("Saved trip deleted from this browser. Current form inputs are unchanged.");
-  } catch (error) {
-    setStatus(reportError(error, "Could not delete saved trip"), "error");
+    setStatus(reportError(error, "Could not load trip file"), "error");
   }
 });
 
 addDriver();
 addDestination();
+void loadLocalSettings();

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePlan, buildRouteRequest, assertDrawableRoute, mapsLink, formatDuration } from "./routing.js";
+import { validatePlan, validateDestination, buildRouteRequest, assertDrawableRoute, mapsLink, formatDuration } from "./routing.js";
 
 const driver = { name: "Alice", origin: "Home, London", pickups: ["First pickup, London", "Second pickup, London"] };
 const destination = { name: "Lunch", address: "Borough Market, London" };
@@ -81,4 +81,10 @@ test("duration labels round up and carry into hours", () => {
   assert.equal(formatDuration(61000), "2 min");
   assert.equal(formatDuration(3599999), "1 hr");
   assert.equal(formatDuration(3660000), "1 hr 1 min");
+});
+
+test("validateDestination trims a saved place and rejects blanks", () => {
+  assert.deepEqual(validateDestination({ name: " Lunch ", address: " Borough Market, London " }), destination);
+  assert.throws(() => validateDestination({ name: "Lunch", address: "  " }), /address is required/);
+  assert.throws(() => validateDestination(undefined), /name is required/);
 });

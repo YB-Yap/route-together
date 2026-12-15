@@ -24,7 +24,7 @@
           <summary>Google Maps setup</summary>
           <label for="api-key">Browser API key</label>
           <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your restricted Google API key">
-          <p class="hint">Enable Maps JavaScript API and Routes API. Restrict your key to this website. The key stays in this tab's memory.</p>
+          <p class="hint">Enable Maps JavaScript API and Routes API. Restrict your key to this website. Pre-filled from GOOGLE_MAPS_API_KEY when the local server has one; otherwise paste it here. The app never saves it.</p>
           <a href="https://developers.google.com/maps/documentation/javascript/routes/start" target="_blank" rel="noopener noreferrer">Google setup instructions</a>
         </details>
 
@@ -55,11 +55,11 @@
             <button id="show-routes" type="submit" class="primary">Show routes</button>
             <div class="plan-actions">
               <button id="sample" type="button" class="text-button">Fill sample trip</button>
-              <button id="save-plan" type="button" class="text-button">Save on this device</button>
-              <button id="load-plan" type="button" class="text-button">Load saved trip</button>
-              <button id="clear-plan" type="button" class="text-button">Delete saved trip</button>
+              <button id="save-plan" type="button" class="text-button">Save to file</button>
+              <button id="load-plan" type="button" class="text-button">Load from file</button>
+              <input id="load-file" type="file" accept=".json,application/json" hidden>
             </div>
-            <p class="hint">Saving is optional and stores your entered addresses in this browser. Never save on a shared device. API keys and route results are not saved.</p>
+            <p class="hint">Saving is optional and downloads your entered addresses as a plain JSON file. Keep it somewhere private. API keys and route results are not saved.</p>
           </fieldset>
         </form>
       </aside>
@@ -114,8 +114,10 @@
           <strong class="place-number"></strong>
           <button type="button" class="text-button remove-destination">Remove place</button>
         </div>
+        <label hidden>Saved places (optional)<select class="saved-place"></select></label>
         <label>Tab name<input class="destination-name" required maxlength="80" placeholder="e.g. Restaurant A"></label>
         <label>Destination address<input class="destination-address" required maxlength="500" placeholder="Place name with city, or full address"></label>
+        <button type="button" class="text-button save-place" hidden>Save place for later</button>
       </article>
     </template>
   </body>
