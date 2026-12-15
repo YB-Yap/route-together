@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#174f46">
+    <title>Route Together</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">LESS PLANNING, MORE MEETING UP</p>
+        <h1>Route Together</h1>
+        <p>Different starting points. One place to meet.</p>
+      </div>
+      <span class="badge">No accounts. No database.</span>
+    </header>
+
+    <main>
+      <aside class="setup" aria-label="Trip setup">
+        <details class="key-settings" open>
+          <summary>Google Maps setup</summary>
+          <label for="api-key">Browser API key</label>
+          <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your restricted Google API key">
+          <p class="hint">Enable Maps JavaScript API and Routes API. Restrict your key to this website. The key stays in this tab's memory.</p>
+          <a href="https://developers.google.com/maps/documentation/javascript/routes/start" target="_blank" rel="noopener noreferrer">Google setup instructions</a>
+        </details>
+
+        <form id="trip-form">
+          <fieldset id="trip-inputs">
+            <section>
+              <div class="section-heading">
+                <h2>Cars &amp; pickups</h2>
+                <button id="add-driver" type="button" class="secondary">+ Car</button>
+              </div>
+              <p class="hint">One route per car. Add passengers as pickup stops, in the order you want.</p>
+              <div id="drivers"></div>
+            </section>
+
+            <section>
+              <div class="section-heading">
+                <h2>Places to go</h2>
+                <button id="add-destination" type="button" class="secondary">+ Place</button>
+              </div>
+              <div id="destinations"></div>
+            </section>
+
+            <label class="checkbox-label">
+              <input id="traffic" type="checkbox">
+              Use current traffic (higher-priced Google tier)
+            </label>
+            <p class="hint">Full addresses, place names with a city, or coordinates work. Addresses are sent to Google only when you request routes. Pickup waiting time is not included.</p>
+            <button id="show-routes" type="submit" class="primary">Show routes</button>
+            <div class="plan-actions">
+              <button id="sample" type="button" class="text-button">Fill sample trip</button>
+              <button id="save-plan" type="button" class="text-button">Save on this device</button>
+              <button id="load-plan" type="button" class="text-button">Load saved trip</button>
+              <button id="clear-plan" type="button" class="text-button">Delete saved trip</button>
+            </div>
+            <p class="hint">Saving is optional and stores your entered addresses in this browser. Never save on a shared device. API keys and route results are not saved.</p>
+          </fieldset>
+        </form>
+      </aside>
+
+      <section class="visualisation" aria-label="Route visualisation">
+        <div class="map-heading">
+          <div>
+            <h2 id="map-title">Where are we heading?</h2>
+            <p id="map-subtitle">Each destination gets a tab. All cars share one map.</p>
+          </div>
+          <button id="fit-routes" type="button" class="secondary" disabled>Fit all routes</button>
+        </div>
+        <p id="status" role="status" aria-live="polite">Add your cars and shortlisted places to get started.</p>
+        <div id="tabs" class="destination-tabs" role="tablist" aria-label="Destinations"></div>
+        <div id="route-panel" role="tabpanel" aria-label="Selected destination">
+          <div class="map-shell">
+            <div id="map" aria-label="Google map showing all car routes"></div>
+            <div id="map-placeholder">
+              <span class="placeholder-icon" aria-hidden="true">&#8599;</span>
+              <h3>Everyone's route, together</h3>
+              <p>Add a Google API key and select Show routes.</p>
+              <p>No scores or recommendations. Just your routes.</p>
+            </div>
+          </div>
+          <div id="route-details" class="route-details"></div>
+        </div>
+      </section>
+    </main>
+
+    <template id="driver-template">
+      <article class="input-card driver-card">
+        <div class="card-heading">
+          <span class="driver-colour" aria-hidden="true"></span>
+          <strong class="car-number"></strong>
+          <button type="button" class="text-button remove-driver">Remove car</button>
+        </div>
+        <label>Driver / car name<input class="driver-name" required maxlength="80" placeholder="e.g. Alice"></label>
+        <label>Starting address<input class="driver-origin" required maxlength="500" placeholder="Home address or a named place with city"></label>
+        <div class="pickups"></div>
+        <button type="button" class="text-button add-pickup">+ Pickup stop</button>
+      </article>
+    </template>
+    <template id="pickup-template">
+      <div class="pickup-row">
+        <label><span class="pickup-number"></span><input class="pickup-address" required maxlength="500" placeholder="Passenger's address or meeting point"></label>
+        <button type="button" class="text-button remove-pickup" aria-label="Remove pickup stop">Remove</button>
+      </div>
+    </template>
+    <template id="destination-template">
+      <article class="input-card destination-card">
+        <div class="card-heading">
+          <strong class="place-number"></strong>
+          <button type="button" class="text-button remove-destination">Remove place</button>
+        </div>
+        <label>Tab name<input class="destination-name" required maxlength="80" placeholder="e.g. Restaurant A"></label>
+        <label>Destination address<input class="destination-address" required maxlength="500" placeholder="Place name with city, or full address"></label>
+      </article>
+    </template>
+  </body>
+</html>
