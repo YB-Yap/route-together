@@ -1,17 +1,25 @@
 export const COLOURS = ["#2563eb", "#ea580c", "#9333ea", "#08916d", "#db2777", "#9a6700"];
 
+function text(value, description, maxLength) {
+  if (typeof value !== "string" || !value.trim() || value.trim().length > maxLength) {
+    throw new Error(`${description} is required (maximum ${maxLength} characters).`);
+  }
+  return value.trim();
+}
+
+export function validateDestination(destination, index = 0) {
+  return {
+    name: text(destination?.name, `Destination ${index + 1} name`, 80),
+    address: text(destination?.address, `Destination ${index + 1} address`, 500),
+  };
+}
+
 export function validatePlan(value) {
   if (!value || !Array.isArray(value.drivers) || !value.drivers.length ||
       !Array.isArray(value.destinations) || !value.destinations.length ||
       typeof value.traffic !== "boolean") {
     throw new Error("Add at least one car and one destination.");
   }
-  const text = (value, description, maxLength) => {
-    if (typeof value !== "string" || !value.trim() || value.trim().length > maxLength) {
-      throw new Error(`${description} is required (maximum ${maxLength} characters).`);
-    }
-    return value.trim();
-  };
   return {
     traffic: value.traffic,
     drivers: value.drivers.map((driver, index) => {
@@ -24,10 +32,7 @@ export function validatePlan(value) {
         pickups: driver.pickups.map((address, stop) => text(address, `Car ${index + 1} pickup ${stop + 1}`, 500)),
       };
     }),
-    destinations: value.destinations.map((destination, index) => ({
-      name: text(destination?.name, `Destination ${index + 1} name`, 80),
-      address: text(destination?.address, `Destination ${index + 1} address`, 500),
-    })),
+    destinations: value.destinations.map(validateDestination),
   };
 }
 

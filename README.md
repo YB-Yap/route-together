@@ -13,9 +13,11 @@ Install Node.js (no npm dependencies are needed), then run from this directory:
 npm start
 ```
 
-Open <http://127.0.0.1:8080>. The included server only serves static files on your
-computer; there is no application backend. Alternatively, host the frontend
-files on any static HTTP(S) host. Opening `index.html` directly through `file:`
+Open <http://127.0.0.1:8080>. The included server runs only on your computer. It
+serves the static files and two small local endpoints: one hands the page your
+API key from `.env`, the other reads and writes `saved-places.json`. There is
+no database. Alternatively, host the frontend files on any static HTTP(S) host;
+there the key field starts blank and the saved places controls are hidden. Opening `index.html` directly through `file:`
 is not supported because the app uses JavaScript modules.
 
 ## Google setup
@@ -25,8 +27,12 @@ is not supported because the app uses JavaScript modules.
 3. Create a **browser API key** with Website / HTTP referrer restrictions.
    Allow `http://127.0.0.1:8080/*` for local use and your exact deployed website
    when hosting. Restrict the key to the APIs above.
-4. Paste the key into the app. It stays in tab memory and is never saved by the
-   app. Reload to switch keys after Google Maps has loaded.
+4. Copy `.env.example` to `.env` and set `GOOGLE_MAPS_API_KEY=your-key` (or set
+   that environment variable). The server pre-fills the key field when it finds
+   one; otherwise the field is blank and you paste the key in. Either way it
+   stays in tab memory and is never saved by the app. `.env` is git-ignored.
+   Restart the server after editing it, and reload the page to switch keys
+   after Google Maps has loaded.
 
 The browser key is visible to people using the app by design; website and API
 restrictions are essential. Do not use an unrestricted server key, commit a key,
@@ -68,10 +74,17 @@ when your trip exceeds the mobile limit.
 There are no analytics. Loading Google Maps contacts Google. Routing sends the
 entered origin, pickups and selected destination to Google.
 
-Nothing is saved automatically. **Save on this device** explicitly saves the
-trip inputs (including addresses) to browser localStorage. The app does not
-save keys, returned routes or coordinates. **Delete saved trip** removes that
-stored trip without clearing the form. Avoid saving on shared devices.
+Nothing is saved automatically. **Save to file** downloads the trip inputs
+(including addresses) as a plain JSON file, and **Load from file** reads one
+back. The app does not save keys, returned routes or coordinates, and stores
+nothing in the browser. Keep trip files private, since they contain addresses.
+
+**Save place for later** (on each place card, local server only) adds the name
+and address to `saved-places.json` in this folder. Places saved there appear in
+an optional **Saved places** dropdown on every place card; picking one fills the
+tab name and address, which you can still edit. Saving a place with an existing
+name replaces it. To remove a place, delete its entry from the file. The file is
+git-ignored because it holds addresses; remove it from `.gitignore` to share it.
 
 ## Checks
 
